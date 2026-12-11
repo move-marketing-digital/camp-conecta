@@ -1,0 +1,44 @@
+{
+  "eventTitle": "Evento de exemplo",
+  "participants": [
+    {
+      "city": null,
+      "roleOrBusiness": null,
+      "instagramHandles": [],
+      "instagramUrls": [],
+      "linkedinUrl": null,
+      "linkedinHandle": null,
+      "hasSocialLinks": false,
+      "joinedAt": null,
+      "source": "manual",
+      "id": "exemplo-especialista",
+      "name": "Perfil Exemplo · Especialista",
+      "launchRole": "Especialista",
+      "category": "Educação & Mentoria",
+      "bio": "Crio oficinas para quem quer aprender a desenvolver seu primeiro produto digital."
+    },
+    {
+      "city": null,
+      "roleOrBusiness": null,
+      "instagramHandles": [],
+      "instagramUrls": [],
+      "linkedinUrl": null,
+      "linkedinHandle": null,
+      "hasSocialLinks": false,
+      "joinedAt": null,
+      "source": "manual",
+      "id": "exemplo-estrategista",
+      "name": "Perfil Exemplo · Estrategista",
+      "launchRole": "Estrategista",
+      "category": "Estratégia & Lançamentos",
+      "bio": "Planejo campanhas e acompanho resultados de lançamentos."
+    }
+  ],
+  "stats": {
+    "totalMessages": 0,
+    "participantsWithLinks": 0,
+    "participantsIntroOnly": 2,
+    "totalInstagramLinks": 0,
+    "totalLinkedinLinks": 0
+  }
+}

@@ -1,0 +1,282 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --camp-bg-000: #f7f7f7;
+  --camp-bg-100: #ffffff;
+  --camp-bg-200: #f0f1ef;
+  --camp-bg-300: #e4e6e2;
+  --camp-line-100: #e3e5e1;
+  --camp-line-150: #858984;
+  --camp-ink-100: #111010;
+  --camp-ink-200: #4d4a48;
+  --camp-ink-300: #6a6764;
+  --camp-brasa-500: #ff351a;
+  --camp-brasa-text: #d42a10;
+  --camp-ouro-500: #917047;
+  --camp-ouro-soft: #f5f2ec;
+  --camp-sucesso: #177245;
+  --camp-acao-bg: #111010;
+  --camp-acao-ink: #ffffff;
+}
+
+.dark {
+  --camp-bg-000: #111010;
+  --camp-bg-100: #1a1817;
+  --camp-bg-200: #221f1e;
+  --camp-bg-300: #2e2a28;
+  --camp-line-100: #2f2b29;
+  --camp-line-150: #7f746f;
+  --camp-ink-100: #f7f7f7;
+  --camp-ink-200: #cec3be;
+  --camp-ink-300: #a39994;
+  --camp-brasa-500: #ff351a;
+  --camp-brasa-text: #ff6b54;
+  --camp-ouro-500: #d0ad7e;
+  --camp-ouro-soft: #241f18;
+  --camp-sucesso: #4cc27f;
+  --camp-acao-bg: #f7f7f7;
+  --camp-acao-ink: #111010;
+}
+
+@layer base {
+  html {
+    font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    scroll-behavior: smooth;
+    background-color: var(--camp-bg-000);
+    color: var(--camp-ink-100);
+  }
+
+  h1,
+  h2,
+  .font-display {
+    font-family: "Archivo", "Plus Jakarta Sans", sans-serif;
+  }
+
+  code,
+  kbd,
+  pre,
+  .font-mono {
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* CAMP OS architectural octagonal chamfers */
+.camp-chamfer-sm {
+  clip-path: polygon(
+    5px 0,
+    calc(100% - 5px) 0,
+    100% 5px,
+    100% calc(100% - 5px),
+    calc(100% - 5px) 100%,
+    5px 100%,
+    0 calc(100% - 5px),
+    0 5px
+  );
+}
+
+.camp-chamfer-md {
+  clip-path: polygon(
+    8px 0,
+    calc(100% - 8px) 0,
+    100% 8px,
+    100% calc(100% - 8px),
+    calc(100% - 8px) 100%,
+    8px 100%,
+    0 calc(100% - 8px),
+    0 8px
+  );
+}
+
+/* Framed octagonal shapes keeping continuous 1px borders across all 8 edges */
+.camp-octa-sm,
+.camp-octa-md,
+.camp-octa-lg {
+  position: relative;
+  isolation: isolate;
+  background-color: var(--octa-border, var(--camp-line-100));
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.camp-octa-sm::before,
+.camp-octa-md::before,
+.camp-octa-lg::before {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  z-index: -1;
+  pointer-events: none;
+  background-color: var(--octa-bg, var(--camp-bg-100));
+  transition: background-color 0.18s ease;
+}
+
+.camp-octa-sm {
+  clip-path: polygon(
+    6px 0,
+    calc(100% - 6px) 0,
+    100% 6px,
+    100% calc(100% - 6px),
+    calc(100% - 6px) 100%,
+    6px 100%,
+    0 calc(100% - 6px),
+    0 6px
+  );
+}
+
+.camp-octa-sm::before {
+  clip-path: polygon(
+    5.5px 0,
+    calc(100% - 5.5px) 0,
+    100% 5.5px,
+    100% calc(100% - 5.5px),
+    calc(100% - 5.5px) 100%,
+    5.5px 100%,
+    0 calc(100% - 5.5px),
+    0 5.5px
+  );
+}
+
+.camp-octa-md {
+  clip-path: polygon(
+    9px 0,
+    calc(100% - 9px) 0,
+    100% 9px,
+    100% calc(100% - 9px),
+    calc(100% - 9px) 100%,
+    9px 100%,
+    0 calc(100% - 9px),
+    0 9px
+  );
+}
+
+.camp-octa-md::before {
+  clip-path: polygon(
+    8.5px 0,
+    calc(100% - 8.5px) 0,
+    100% 8.5px,
+    100% calc(100% - 8.5px),
+    calc(100% - 8.5px) 100%,
+    8.5px 100%,
+    0 calc(100% - 8.5px),
+    0 8.5px
+  );
+}
+
+.camp-octa-lg {
+  clip-path: polygon(
+    12px 0,
+    calc(100% - 12px) 0,
+    100% 12px,
+    100% calc(100% - 12px),
+    calc(100% - 12px) 100%,
+    12px 100%,
+    0 calc(100% - 12px),
+    0 12px
+  );
+}
+
+.camp-octa-lg::before {
+  clip-path: polygon(
+    11.5px 0,
+    calc(100% - 11.5px) 0,
+    100% 11.5px,
+    100% calc(100% - 11.5px),
+    calc(100% - 11.5px) 100%,
+    11.5px 100%,
+    0 calc(100% - 11.5px),
+    0 11.5px
+  );
+}
+
+dialog.camp-octa-lg {
+  position: fixed;
+}
+
+dialog.camp-octa-lg[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.camp-octa-interactive:hover:not(:disabled) {
+  --octa-border: var(--camp-line-150);
+}
+
+.camp-octa-interactive:focus-visible,
+.camp-octa-interactive:focus-within {
+  --octa-border: var(--camp-brasa-500);
+  outline: none;
+}
+
+.camp-octa-social {
+  --octa-bg: var(--camp-bg-000);
+  --octa-border: var(--camp-line-100);
+  color: var(--camp-ink-100);
+}
+
+.camp-octa-social:hover {
+  --octa-border: var(--camp-brasa-500);
+  color: var(--camp-brasa-500);
+}
+
+.camp-octa-social:focus-visible {
+  --octa-border: var(--camp-brasa-500);
+  color: var(--camp-brasa-500);
+  outline: none;
+}
+
+/* CAMP OS signature primary button with octagonal bevel and #ff351a top-right accent */
+.camp-btn-primary {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--camp-acao-bg);
+  color: var(--camp-acao-ink);
+  clip-path: polygon(
+    6px 0,
+    calc(100% - 6px) 0,
+    100% 6px,
+    100% calc(100% - 6px),
+    calc(100% - 6px) 100%,
+    6px 100%,
+    0 calc(100% - 6px),
+    0 6px
+  );
+  transition: background-color 0.2s cubic-bezier(0.22, 1, 0.36, 1), color 0.2s ease, transform 0.15s ease;
+}
+
+.camp-btn-primary::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 14px;
+  height: 14px;
+  background-color: var(--camp-brasa-500);
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+  pointer-events: none;
+}
+
+.camp-btn-primary:hover:not(:disabled) {
+  background-color: var(--camp-brasa-500);
+  color: #ffffff;
+}
+
+.camp-btn-primary:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--camp-brasa-500);
+  outline: none;
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

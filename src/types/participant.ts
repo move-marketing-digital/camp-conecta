@@ -11,7 +11,8 @@ export const PARTICIPANT_CATEGORIES = [
   'Outros',
 ] as const;
 
-export type ParticipantCategory = (typeof PARTICIPANT_CATEGORIES)[number];
+export const PARTICIPANT_CATEGORY_MAX_LENGTH = 60;
+export type ParticipantCategory = string;
 
 export const LAUNCH_ROLES = ['Especialista', 'Estrategista'] as const;
 export type LaunchRole = (typeof LAUNCH_ROLES)[number];

@@ -4,7 +4,7 @@ export function profileFormValues(profile?: Participant | null, initialName = ''
   return {
     name: profile?.name ?? initialName,
     city: profile?.city ?? '',
-    category: profile?.category ?? 'Outros',
+    category: profile?.category ?? '',
     launchRole: profile?.launchRole ?? null,
     roleOrBusiness: profile?.roleOrBusiness ?? '',
     bio: profile?.bio ?? '',

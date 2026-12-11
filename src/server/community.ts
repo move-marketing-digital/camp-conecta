@@ -4,8 +4,9 @@ import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import type { CookieOptions, Express, Request, Response } from 'express';
 import { authProviders, type AuthProvider } from '../types/community.ts';
-import { LAUNCH_ROLES, PARTICIPANT_CATEGORIES, type Participant, type ProfileForm } from '../types/participant.ts';
+import { LAUNCH_ROLES, PARTICIPANT_CATEGORIES, PARTICIPANT_CATEGORY_MAX_LENGTH, type Participant, type ProfileForm } from '../types/participant.ts';
 import { extractSocialFromText, normalizeInstagramHandle, normalizeInstagramUrl, normalizeLinkedinUrl } from '../utils/whatsappParser.ts';
+import { normalizeSegmentName } from '../utils/participantSearch.ts';
 import { profileFormValues } from '../utils/profileForm.ts';
 import { configureInstagram } from './instagram.ts';
 
@@ -44,23 +45,22 @@ type ProfileFields = Pick<Participant,
   'instagramHandles' | 'instagramUrls' | 'linkedinUrl' | 'linkedinHandle'
 >;
 
-function readProfileFields(body: Partial<Record<keyof ProfileForm, unknown>>, requireSocialLink = true): { fields: ProfileFields } | { error: string } {
+function readProfileFields(body: Partial<Record<keyof ProfileForm, unknown>>): { fields: ProfileFields } | { error: string } {
   const name = value(body.name, 120);
-  const category = PARTICIPANT_CATEGORIES.find((item) => item === body.category);
+  const city = value(body.city, 120);
+  const category = typeof body.category === 'string' ? body.category.trim().replace(/\s+/g, ' ') : '';
   const launchRole = readLaunchRole(body.launchRole);
-  if (Object.hasOwn(body, 'launchRole') && launchRole === undefined) {
-    return { error: 'Escolha um papel em lançamentos válido.' };
+  if (name.length < 2) return { error: 'Informe seu nome completo.' };
+  if (!city) return { error: 'Informe sua cidade.' };
+  if (category.length > PARTICIPANT_CATEGORY_MAX_LENGTH || !/[\p{L}\p{N}]/u.test(category) || /\p{Cc}/u.test(category)) {
+    return { error: 'Escolha ou cadastre um segmento válido.' };
   }
+  if (!launchRole) return { error: 'Escolha Especialista ou Estrategista.' };
   const { instagramHandles, instagramInput, linkedin, linkedinInput } = readLinks(body.instagramInput, body.linkedinInput);
-  if (name.length < 2 || !category) return { error: 'Informe seu nome e um segmento válido.' };
   if (linkedinInput && !linkedin) return { error: 'Informe um link válido do LinkedIn.' };
   if (instagramInput && !instagramHandles.length) return { error: 'Informe um @ ou link válido do Instagram.' };
-  if (requireSocialLink && !instagramHandles.length && !linkedin) {
-    return { error: 'Informe um @ ou link válido do Instagram ou LinkedIn.' };
-  }
   return { fields: {
-    name, category, launchRole,
-    city: value(body.city, 120) || null,
+    name, city, category, launchRole,
     roleOrBusiness: value(body.roleOrBusiness, 180) || null,
     bio: value(body.bio, 1600) || null,
     instagramHandles,
@@ -118,6 +118,7 @@ export function registerCommunity(app: Express, dbPath: string, baseDirectory: (
       browser_hash TEXT PRIMARY KEY, state_hash TEXT NOT NULL, participant_id TEXT, session_hash TEXT, expires INTEGER NOT NULL
     );
     CREATE TABLE IF NOT EXISTS profile_updates (participant_id TEXT PRIMARY KEY, profile TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS community_segments (normalized_name TEXT PRIMARY KEY, name TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS claims (
       id TEXT PRIMARY KEY, participant_id TEXT NOT NULL, account_id TEXT NOT NULL REFERENCES accounts(id),
       status TEXT NOT NULL CHECK (status IN ('pending', 'approved', 'rejected')), proof TEXT NOT NULL,
@@ -192,6 +193,29 @@ export function registerCommunity(app: Express, dbPath: string, baseDirectory: (
     }
     const ownedIds = new Set(db.prepare('SELECT participant_id FROM profile_owners').all().map((row) => row.participant_id));
     return [...profiles.values()].map((profile) => ({ ...profile, isClaimable: !ownedIds.has(profile.id) }));
+  };
+  const segmentCatalog = (profiles: Participant[]) => {
+    const catalog = new Map<string, string>();
+    const add = (name: string) => {
+      const key = normalizeSegmentName(name);
+      if (key && !catalog.has(key)) catalog.set(key, name);
+    };
+    PARTICIPANT_CATEGORIES.forEach(add);
+    for (const row of db.prepare('SELECT name FROM community_segments').all()) add(String(row.name));
+    for (const profile of profiles) {
+      add(profile.category);
+      profile.categories?.forEach(add);
+    }
+    return catalog;
+  };
+  const withCanonicalSegment = (fields: ProfileFields, profiles: Participant[]) => ({
+    ...fields,
+    category: segmentCatalog(profiles).get(normalizeSegmentName(fields.category)) ?? fields.category,
+  });
+  const saveProfileWithSegment = (profile: Participant) => {
+    db.prepare('INSERT OR IGNORE INTO community_segments (normalized_name, name) VALUES (?, ?)')
+      .run(normalizeSegmentName(profile.category), profile.category);
+    saveProfile(profile);
   };
 
   app.get('/api/auth/instagram/start', (req, res) => {
@@ -406,9 +430,9 @@ export function registerCommunity(app: Express, dbPath: string, baseDirectory: (
       const previous = ownerId ? profiles.find((profile) => profile.id === ownerId) : undefined;
       if (ownerId && !previous) return;
       if (hasDuplicateSocialLink(profiles, fields, ownerId)) return;
-      const profile = buildProfile(fields, previous);
+      const profile = buildProfile(withCanonicalSegment(fields, profiles), previous);
       if (!ownerId) db.prepare('INSERT INTO profile_owners VALUES (?, ?)').run(profile.id, account.id);
-      saveProfile(profile);
+      saveProfileWithSegment(profile);
       record(ownerId ? 'profile_updated' : 'profile_created', account.id, profile.id);
       return { profile, created: !ownerId };
     });
@@ -444,9 +468,10 @@ export function registerCommunity(app: Express, dbPath: string, baseDirectory: (
     if ('error' in parsed) return res.status(400).json({ error: parsed.error });
     const { fields } = parsed;
     const created = transaction(() => {
-      if (hasDuplicateSocialLink(directory(), fields)) return;
-      const profile = buildProfile(fields);
-      saveProfile(profile);
+      const profiles = directory();
+      if (hasDuplicateSocialLink(profiles, fields)) return;
+      const profile = buildProfile(withCanonicalSegment(fields, profiles));
+      saveProfileWithSegment(profile);
       return profile;
     });
     if (!created) return res.status(409).json({ error: 'Este link já está em um perfil. Procure e use o card existente no diretório.' });
@@ -455,14 +480,14 @@ export function registerCommunity(app: Express, dbPath: string, baseDirectory: (
 
   app.post('/api/participants/:id/profile', (req, res) => {
     res.set('Cache-Control', 'no-store');
-    const parsed = readProfileFields(req.body?.profile ?? {}, false);
+    const parsed = readProfileFields(req.body?.profile ?? {});
     if ('error' in parsed) return res.status(400).json({ error: parsed.error });
     const { fields } = parsed;
     const edited = transaction<{ profile: Participant } | { status: number; error: string }>(() => {
       const profiles = directory();
       const current = profiles.find((profile) => profile.id === req.params.id);
       if (!current) return { status: 404, error: 'Perfil não encontrado no diretório.' };
-      const profile = buildProfile(fields, current);
+      const profile = buildProfile(withCanonicalSegment(fields, profiles), current);
       const previous = JSON.stringify(profileFormValues(current));
       if (previous === JSON.stringify(profileFormValues(profile))) return { profile: current };
       if (previous !== req.body?.previous) {
@@ -471,7 +496,7 @@ export function registerCommunity(app: Express, dbPath: string, baseDirectory: (
       if (hasDuplicateSocialLink(profiles, fields, current.id)) {
         return { status: 409, error: 'Um dos links sociais já está em outro perfil do diretório.' };
       }
-      saveProfile(profile);
+      saveProfileWithSegment(profile);
       return { profile: { ...profile, isClaimable: current.isClaimable } };
     });
     if ('error' in edited) return res.status(edited.status).json({ error: edited.error });
@@ -535,5 +560,5 @@ export function registerCommunity(app: Express, dbPath: string, baseDirectory: (
     res.json({ status });
   });
 
-  return directory;
+  return { directory, segmentCatalog };
 }

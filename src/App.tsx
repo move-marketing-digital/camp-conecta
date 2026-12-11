@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Github } from 'lucide-react';
-import type { LaunchRole, Participant, ProfileForm } from './types/participant';
+import { PARTICIPANT_CATEGORIES, type LaunchRole, type Participant, type ProfileForm } from './types/participant';
 import { communityRequest, type CommunitySession } from './utils/communityClient';
 import { AccountPanel } from './components/AccountPanel';
 import { DirectorySearchDialog } from './components/DirectorySearchDialog';
+import { FeedbackPill } from './components/FeedbackPill';
 import { matchesParticipant, normalizeDirectoryQuery } from './utils/participantSearch';
 import { profileFormValues } from './utils/profileForm';
 import { TopBar } from './components/TopBar';
@@ -29,6 +30,7 @@ type OpenProfileForm = { mode: 'new' | 'account' } | { mode: 'directory'; profil
 
 export default function App() {
   const [participants, setParticipants] = useState<Participant[]>([]);
+  const [categories, setCategories] = useState<readonly string[]>(PARTICIPANT_CATEGORIES);
   const [eventTitle, setEventTitle] = useState(
     'Diretório da comunidade'
   );
@@ -37,7 +39,7 @@ export default function App() {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [networkFilter, setNetworkFilter] = useState<NetworkFilter>('all');
-  const [selectedCategory, setSelectedCategory] = useState<CategoryFilter>('all');
+  const [selectedCategory, setSelectedCategory] = useState<CategoryFilter>(null);
   const [selectedLaunchRole, setSelectedLaunchRole] = useState<LaunchRole | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>('cards');
 
@@ -137,6 +139,7 @@ export default function App() {
       const data = await response.json();
       setEventTitle(data.eventTitle || 'Diretório da comunidade');
       setParticipants(data.participants || []);
+      setCategories(data.categories ?? PARTICIPANT_CATEGORIES);
     } catch {
       setLoadError('Não foi possível carregar os dados dos participantes.');
     } finally {
@@ -214,6 +217,7 @@ export default function App() {
   const updateDirectoryProfile = (profile: Participant) => {
     setCommunity((current) => current?.profile?.id === profile.id ? { ...current, profile } : current);
     setParticipants((current) => current.map((participant) => participant.id === profile.id ? profile : participant));
+    setCategories((current) => current.includes(profile.category) ? current : [...current, profile.category]);
     setActiveParticipant((current) => current?.id === profile.id ? profile : current);
   };
 
@@ -245,7 +249,7 @@ export default function App() {
     });
   }, [participants, networkFilter, selectedLaunchRole, searchQuery, connectedIds]);
 
-  const filteredParticipants = selectedCategory === 'all'
+  const filteredParticipants = selectedCategory === null
     ? matchingParticipants
     : matchingParticipants.filter((participant) =>
         (participant.categories?.length ? participant.categories : [participant.category]).includes(selectedCategory)
@@ -254,7 +258,7 @@ export default function App() {
   const resetFilters = () => {
     setSearchQuery('');
     setNetworkFilter('all');
-    setSelectedCategory('all');
+    setSelectedCategory(null);
     setSelectedLaunchRole(null);
   };
 
@@ -417,6 +421,7 @@ export default function App() {
       {profileForm && (profileForm.mode !== 'account' || community?.account) && <AddProfileModal
         profile={profileForm.mode === 'directory' ? profileForm.profile : profileForm.mode === 'account' ? community?.profile : null}
         initialName={profileForm.mode === 'account' ? (community?.account?.name ?? '') : ''}
+        categories={categories}
         communityEdit={profileForm.mode === 'directory'}
         onClose={() => {
           setProfileForm(null);
@@ -446,6 +451,9 @@ export default function App() {
         }}
       />}
 
+      {!profileForm && !activeParticipant && !isAccountOpen && !isShareOpen && !isSearchOpen && (
+        <FeedbackPill />
+      )}
       <UToastContainer toasts={toasts} onDismiss={dismissToast} />
     </div>
   );

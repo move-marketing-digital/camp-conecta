@@ -232,9 +232,7 @@ function loadCustomParticipants(): Participant[] {
   }
 }
 
-function buildDirectoryPayload(participants: () => Participant[], base: ParsedChatResult) {
-  const merged = participants();
-
+function buildDirectoryPayload(merged: Participant[], base: ParsedChatResult, categories: string[]) {
   const participantsWithLinks = merged.filter((p) => p.hasSocialLinks).length;
   const participantsIntroOnly = merged.filter((p) => !p.hasSocialLinks).length;
   const totalInstagramLinks = merged.reduce((acc, p) => acc + p.instagramHandles.length, 0);
@@ -243,6 +241,7 @@ function buildDirectoryPayload(participants: () => Participant[], base: ParsedCh
   return {
     eventTitle: base.eventTitle,
     participants: merged,
+    categories,
     stats: {
       totalMessages: base.stats.totalMessages,
       participantsWithLinks,
@@ -260,7 +259,7 @@ async function startServer() {
 
   app.use(express.json({ limit: '2mb' }));
 
-  const directory = registerCommunity(
+  const { directory, segmentCatalog } = registerCommunity(
     app,
     process.env.CAMP_DATA_PATH || path.resolve(__dirname, '.private/community.sqlite'),
     () => mergeParticipants((published ?? loadBaseResult()).participants, loadCustomParticipants()),
@@ -268,7 +267,9 @@ async function startServer() {
 
   app.get('/api/participants', (_req, res) => {
     try {
-      res.json(buildDirectoryPayload(directory, published ?? loadBaseResult()));
+      const participants = directory();
+      const categories = [...segmentCatalog(participants).values()];
+      res.json(buildDirectoryPayload(participants, published ?? loadBaseResult(), categories));
     } catch (error) {
       console.error('Failed to load participants:', error);
       res.status(500).json({ error: 'Erro ao carregar participantes do evento.' });

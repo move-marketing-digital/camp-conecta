@@ -1,6 +1,6 @@
 import type { Participant, ParticipantCategory } from '../types/participant';
 
-export type CategoryFilter = ParticipantCategory | 'all';
+export type CategoryFilter = ParticipantCategory | null;
 
 interface CategoryBreakdownProps {
   participants: Participant[];
@@ -20,7 +20,7 @@ export function CategoryBreakdown({
       counts.set(seg, (counts.get(seg) ?? 0) + 1);
     }
   }
-  if (selectedCategory !== 'all' && !counts.has(selectedCategory)) {
+  if (selectedCategory !== null && !counts.has(selectedCategory)) {
     counts.set(selectedCategory, 0);
   }
 
@@ -37,10 +37,10 @@ export function CategoryBreakdown({
         <span className="text-[11px] font-mono font-semibold uppercase tracking-[0.14em] text-[#6a6764] dark:text-[#a39994]">
           Segmentos
         </span>
-        {selectedCategory !== 'all' && (
+        {selectedCategory !== null && (
           <button
             type="button"
-            onClick={() => onSelectCategory('all')}
+            onClick={() => onSelectCategory(null)}
             className="text-xs font-medium text-[#d42a10] dark:text-[#ff6b54] hover:underline cursor-pointer"
           >
             Limpar segmento
@@ -51,10 +51,10 @@ export function CategoryBreakdown({
       <div className="flex flex-wrap items-center gap-2" data-testid="segment-filter-pills">
         <button
           type="button"
-          onClick={() => onSelectCategory('all')}
-          aria-pressed={selectedCategory === 'all'}
+          onClick={() => onSelectCategory(null)}
+          aria-pressed={selectedCategory === null}
           className={`camp-octa-sm inline-flex items-center gap-2 px-3 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer ${
-            selectedCategory === 'all'
+            selectedCategory === null
               ? '[--octa-bg:var(--camp-acao-bg)] [--octa-border:var(--camp-acao-bg)] text-[var(--camp-acao-ink)]'
               : 'camp-octa-interactive [--octa-bg:var(--camp-bg-100)] [--octa-border:var(--camp-line-100)] hover:[--octa-bg:var(--camp-bg-200)] text-[#4d4a48] dark:text-[#cec3be]'
           }`}
@@ -62,7 +62,7 @@ export function CategoryBreakdown({
           <span>Todos</span>
           <span
             className={`font-mono text-[11px] tabular-nums ${
-              selectedCategory === 'all'
+              selectedCategory === null
                 ? 'text-[#ff351a] dark:text-[#b4230e]'
                 : 'text-[#6a6764] dark:text-[#a39994]'
             }`}
@@ -77,15 +77,15 @@ export function CategoryBreakdown({
             <button
               key={category}
               type="button"
-              onClick={() => onSelectCategory(active ? 'all' : category)}
+              onClick={() => onSelectCategory(active ? null : category)}
               aria-pressed={active}
-              className={`camp-octa-sm inline-flex items-center gap-2 px-3 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`camp-octa-sm inline-flex max-w-full items-center gap-2 px-3 py-1.5 text-left text-xs font-medium cursor-pointer ${
                 active
                   ? '[--octa-bg:var(--camp-acao-bg)] [--octa-border:var(--camp-acao-bg)] text-[var(--camp-acao-ink)]'
                   : 'camp-octa-interactive [--octa-bg:var(--camp-bg-100)] [--octa-border:var(--camp-line-100)] hover:[--octa-bg:var(--camp-bg-200)] text-[#4d4a48] dark:text-[#cec3be]'
               }`}
             >
-              <span>{category}</span>
+              <span className="min-w-0 [overflow-wrap:anywhere]">{category}</span>
               <span
                 className={`font-mono text-[11px] tabular-nums ${
                   active ? 'text-[#ff351a] dark:text-[#b4230e]' : 'text-[#6a6764] dark:text-[#a39994]'

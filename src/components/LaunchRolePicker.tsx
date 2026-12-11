@@ -10,14 +10,15 @@ interface LaunchRolePickerProps {
   value: LaunchRole | null;
   onChange: (role: LaunchRole | null) => void;
   disabled?: boolean;
+  required?: boolean;
 }
 
-export function LaunchRolePicker({ value, onChange, disabled }: LaunchRolePickerProps) {
+export function LaunchRolePicker({ value, onChange, disabled, required = false }: LaunchRolePickerProps) {
   const groupId = useId();
 
   return (
     <fieldset disabled={disabled} className="min-w-0 space-y-2">
-      <legend className="font-semibold">Qual é seu papel em lançamentos?</legend>
+      <legend className="font-semibold">Qual é seu papel em lançamentos?{required && ' *'}</legend>
       <div className="grid gap-2 sm:grid-cols-2">
         {LAUNCH_ROLES.map((role) => {
           const id = `${groupId}-${role}`;
@@ -34,6 +35,7 @@ export function LaunchRolePicker({ value, onChange, disabled }: LaunchRolePicker
                 name={groupId}
                 value={role}
                 checked={isSelected}
+                required={required}
                 onChange={() => onChange(role)}
                 aria-labelledby={`${id}-label`}
                 aria-describedby={`${id}-description`}
@@ -49,7 +51,7 @@ export function LaunchRolePicker({ value, onChange, disabled }: LaunchRolePicker
           );
         })}
       </div>
-      {value && (
+      {value && !required && (
         <button
           type="button"
           onClick={() => onChange(null)}

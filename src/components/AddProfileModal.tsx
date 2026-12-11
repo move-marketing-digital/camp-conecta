@@ -1,12 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
-import {
-  PARTICIPANT_CATEGORIES,
-  type LaunchRole,
-  type Participant,
-  type ParticipantCategory,
-  type ProfileForm,
-} from '../types/participant';
+import type { LaunchRole, Participant, ProfileForm } from '../types/participant';
 import {
   extractSocialFromText,
   normalizeInstagramHandle,
@@ -14,11 +8,13 @@ import {
 } from '../utils/whatsappParser';
 import { profileFormValues } from '../utils/profileForm';
 import { LaunchRolePicker } from './LaunchRolePicker';
+import { SegmentPicker } from './SegmentPicker';
 import { UButton } from './ui/NuxtPrimitives';
 
 interface AddProfileModalProps {
   profile?: Participant | null;
   initialName: string;
+  categories: readonly string[];
   communityEdit?: boolean;
   onClose: () => void;
   onSubmitProfile: (data: ProfileForm) => Promise<void>;
@@ -27,15 +23,17 @@ interface AddProfileModalProps {
 export function AddProfileModal({
   profile,
   initialName,
+  categories,
   communityEdit = false,
   onClose,
   onSubmitProfile,
 }: AddProfileModalProps) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const errorAlert = useRef<HTMLDivElement>(null);
   const initial = profileFormValues(profile, initialName);
   const [name, setName] = useState(initial.name);
   const [city, setCity] = useState(initial.city);
-  const [category, setCategory] = useState<ParticipantCategory>(initial.category);
+  const [category, setCategory] = useState(initial.category);
   const [launchRole, setLaunchRole] = useState<LaunchRole | null>(initial.launchRole);
   const [roleOrBusiness, setRoleOrBusiness] = useState(initial.roleOrBusiness);
   const [instagramInput, setInstagramInput] = useState(initial.instagramInput);
@@ -45,6 +43,9 @@ export function AddProfileModal({
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => { dialog.current?.showModal(); }, []);
+  useEffect(() => {
+    if (errorMsg) errorAlert.current?.scrollIntoView({ block: 'nearest' });
+  }, [errorMsg]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -52,8 +53,21 @@ export function AddProfileModal({
     setErrorMsg(null);
 
     const trimmedName = name.trim();
+    const trimmedCity = city.trim();
     if (trimmedName.length < 2) {
-      setErrorMsg('Informe seu nome (mínimo de 2 caracteres).');
+      setErrorMsg('Informe seu nome completo (mínimo de 2 caracteres).');
+      return;
+    }
+    if (!trimmedCity) {
+      setErrorMsg('Informe sua cidade.');
+      return;
+    }
+    if (!category) {
+      setErrorMsg('Selecione um segmento da lista ou adicione um novo.');
+      return;
+    }
+    if (!launchRole) {
+      setErrorMsg('Selecione seu papel em lançamentos.');
       return;
     }
 
@@ -69,11 +83,6 @@ export function AddProfileModal({
       return;
     }
 
-    if (!communityEdit && !hasValidIg && !hasValidLi) {
-      setErrorMsg('Informe um @/link válido do Instagram ou URL do LinkedIn.');
-      return;
-    }
-
     if (linkedinInput.trim() && !hasValidLi) {
       setErrorMsg('Link do LinkedIn inválido. Use o formato https://www.linkedin.com/in/seu-perfil');
       return;
@@ -83,7 +92,7 @@ export function AddProfileModal({
     try {
       await onSubmitProfile({
         name: trimmedName,
-        city: city.trim(),
+        city: trimmedCity,
         category,
         launchRole,
         roleOrBusiness: roleOrBusiness.trim(),
@@ -113,7 +122,7 @@ export function AddProfileModal({
               <p className="text-xs text-[#6a6764] dark:text-[#a39994]">
                 {communityEdit
                   ? 'As alterações aparecem no diretório. Edite apenas o seu perfil.'
-                  : 'Compartilhe seu Instagram ou LinkedIn para os participantes do evento.'}
+                  : 'Apresente-se aos participantes do evento.'}
               </p>
             </div>
             <button
@@ -128,16 +137,7 @@ export function AddProfileModal({
           </div>
 
           <form onSubmit={handleSubmit} noValidate className="min-h-0 space-y-4 overflow-y-auto p-6">
-            {errorMsg && (
-              <div
-                role="alert"
-                className="camp-chamfer-sm p-3 border border-[#ff351a]/40 bg-[#ff351a]/10 text-xs font-medium text-[#d42a10] dark:text-[#ff6b54]"
-              >
-                {errorMsg}
-              </div>
-            )}
-
-            <LaunchRolePicker value={launchRole} onChange={setLaunchRole} disabled={submitting} />
+            <LaunchRolePicker value={launchRole} onChange={setLaunchRole} disabled={submitting} required />
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
@@ -152,6 +152,8 @@ export function AddProfileModal({
                     id="profile-name"
                     type="text"
                     required
+                    maxLength={120}
+                    autoComplete="name"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Ex: Ana Paula Silva"
@@ -165,12 +167,15 @@ export function AddProfileModal({
                   htmlFor="profile-city"
                   className="block text-xs font-medium text-[#4d4a48] dark:text-[#cec3be]"
                 >
-                  Cidade / UF
+                  Cidade *
                 </label>
                 <div className="camp-octa-sm camp-octa-interactive [--octa-bg:var(--camp-bg-000)] [--octa-border:var(--camp-line-100)]">
                   <input
                     id="profile-city"
                     type="text"
+                    required
+                    maxLength={120}
+                    autoComplete="address-level2"
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
                     placeholder="Ex: São José dos Campos, SP"
@@ -180,13 +185,15 @@ export function AddProfileModal({
               </div>
             </div>
 
+            <SegmentPicker categories={categories} value={category} onChange={setCategory} disabled={submitting} />
+
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <label
                   htmlFor="profile-instagram"
                   className="block text-xs font-medium text-[#4d4a48] dark:text-[#cec3be]"
                 >
-                  Instagram (@ ou URL)
+                  Instagram (opcional)
                 </label>
                 <div className="camp-octa-sm camp-octa-interactive [--octa-bg:var(--camp-bg-000)] [--octa-border:var(--camp-line-100)]">
                   <input
@@ -217,29 +224,6 @@ export function AddProfileModal({
                     className="w-full h-10 px-3 bg-transparent text-sm text-[#111010] dark:text-[#f7f7f7] focus:outline-none"
                   />
                 </div>
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <label
-                htmlFor="profile-category"
-                className="block text-xs font-medium text-[#4d4a48] dark:text-[#cec3be]"
-              >
-                Segmento de atuação
-              </label>
-              <div className="camp-octa-sm camp-octa-interactive [--octa-bg:var(--camp-bg-000)] [--octa-border:var(--camp-line-100)]">
-                <select
-                  id="profile-category"
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value as ParticipantCategory)}
-                  className="w-full h-10 px-3 bg-transparent text-sm text-[#111010] dark:text-[#f7f7f7] dark:[&>option]:bg-[#1a1817] focus:outline-none"
-                >
-                  {PARTICIPANT_CATEGORIES.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </select>
               </div>
             </div>
 
@@ -277,6 +261,16 @@ export function AddProfileModal({
                 />
               </div>
             </div>
+
+            {errorMsg && (
+              <div
+                ref={errorAlert}
+                role="alert"
+                className="camp-chamfer-sm p-3 border border-[#ff351a]/40 bg-[#ff351a]/10 text-xs font-medium text-[#d42a10] dark:text-[#ff6b54]"
+              >
+                {errorMsg}
+              </div>
+            )}
 
             <div className="pt-2 flex items-center justify-end gap-2.5">
               <UButton variant="outline" size="md" onClick={() => dialog.current?.close()} disabled={submitting}>
